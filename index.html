@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>資金控制台</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="資金控制台">
+<meta name="theme-color" content="#0a0c0f">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0a0c0f;
+  --surface: #111318;
+  --surface2: #181c22;
+  --border: #1e2530;
+  --border2: #2a3140;
+  --accent: #3dd68c;
+  --accent2: #2ab8f5;
+  --warn: #f5a623;
+  --danger: #e05252;
+  --text: #e8edf5;
+  --text2: #8899aa;
+  --text3: #4a5568;
+  --mono: 'DM Mono', monospace;
+  --sans: 'Noto Sans TC', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  min-height: 100vh;
+}
+
+/* LAYOUT */
+.app { display: flex; flex-direction: column; min-height: 100vh; }
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+}
+.logo { font-family: var(--mono); font-size: 13px; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; }
+.logo span { color: var(--text2); }
+.header-date { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+
+nav {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 12px;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-btn {
+  background: none; border: none; cursor: pointer;
+  color: var(--text3); font-family: var(--sans); font-size: 13px;
+  padding: 12px 16px;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+}
+.nav-btn:hover { color: var(--text2); }
+.nav-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+main { flex: 1; padding: 16px; max-width: 900px; width: 100%; margin: 0 auto; }
+
+/* CARDS */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.card-title {
+  font-family: var(--mono); font-size: 11px; color: var(--text2);
+  letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.card-title .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+}
+.dot-green { background: var(--accent); }
+.dot-blue { background: var(--accent2); }
+.dot-yellow { background: var(--warn); }
+.dot-red { background: var(--danger); }
+
+/* STAT GRID */
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.stat {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px;
+}
+.stat-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; }
+.stat-value { font-family: var(--mono); font-size: 18px; font-weight: 500; color: var(--text); }
+.stat-value.green { color: var(--accent); }
+.stat-value.blue { color: var(--accent2); }
+.stat-value.yellow { color: var(--warn); }
+.stat-value.red { color: var(--danger); }
+.stat-sub { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-top: 3px; }
+
+/* TABLES */
+.table-wrap { overflow-x: auto; margin-top: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th {
+  font-family: var(--mono); font-size: 10px; color: var(--text3);
+  letter-spacing: 1px; text-transform: uppercase;
+  text-align: left; padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+td { padding: 10px 10px; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface2); }
+.tag {
+  display: inline-block; padding: 2px 7px;
+  border-radius: 3px; font-size: 10px; font-family: var(--mono);
+  font-weight: 500;
+}
+.tag-a { background: rgba(61,214,140,0.12); color: var(--accent); }
+.tag-b { background: rgba(43,184,245,0.12); color: var(--accent2); }
+.tag-c { background: rgba(245,166,35,0.12); color: var(--warn); }
+.tag-div { background: rgba(200,200,255,0.10); color: #aab4ff; }
+
+/* FORMS */
+.form-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-bottom: 10px; }
+label { font-size: 11px; color: var(--text3); display: block; margin-bottom: 4px; letter-spacing: 0.5px; }
+input, select, textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 5px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 8px 10px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+input:focus, select:focus { border-color: var(--accent); }
+select option { background: var(--surface2); }
+.btn {
+  padding: 9px 18px;
+  border-radius: 5px; border: none;
+  font-family: var(--sans); font-size: 13px;
+  cursor: pointer; transition: all 0.15s;
+  font-weight: 500;
+}
+.btn-primary { background: var(--accent); color: #000; }
+.btn-primary:hover { opacity: 0.85; }
+.btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); padding: 4px 10px; font-size: 11px; border-radius: 4px; }
+.btn-danger:hover { background: var(--danger); color: #fff; }
+.btn-sm { padding: 4px 10px; font-size: 11px; }
+.btn-outline { background: transparent; border: 1px solid var(--border2); color: var(--text2); }
+.btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+/* CHART */
+.chart-wrap { position: relative; height: 200px; margin-top: 8px; }
+
+/* DEBT */
+.debt-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.debt-row:last-child { border-bottom: none; }
+.debt-name { font-size: 13px; }
+.debt-meta { font-family: var(--mono); font-size: 11px; color: var(--text3); margin-top: 2px; }
+.debt-right { text-align: right; }
+.debt-interest { font-family: var(--mono); font-size: 13px; color: var(--warn); }
+.debt-annual { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+
+/* INTEREST PROGRESS */
+.progress-bar {
+  height: 4px; background: var(--border2); border-radius: 2px;
+  margin-top: 8px; overflow: hidden;
+}
+.progress-fill { height: 100%; border-radius: 2px; transition: width 0.5s; }
+
+/* TABS */
+.section { display: none; }
+.section.active { display: block; }
+
+/* MODAL OVERLAY */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7); z-index: 200;
+  align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 20px;
+  width: 90%; max-width: 480px;
+  max-height: 90vh; overflow-y: auto;
+}
+.modal-title { font-family: var(--mono); font-size: 12px; color: var(--accent); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 16px; }
+.modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+  main { padding: 10px; }
+  .stat-grid { grid-template-columns: 1fr 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+}
+
+.empty { text-align: center; padding: 24px; color: var(--text3); font-size: 13px; }
+.divider { height: 1px; background: var(--border); margin: 12px 0; }
+.flex-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ml-auto { margin-left: auto; }
+.num { font-family: var(--mono); }
+.positive { color: var(--accent); }
+.negative { color: var(--danger); }
+.neutral { color: var(--text2); }
+.ticker { font-family: var(--mono); font-size: 12px; background: var(--surface2); padding: 2px 6px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="logo">資金<span> / </span>控制台</div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <div class="header-date" id="headerDate"></div>
+    <button class="btn btn-outline btn-sm" onclick="exportData()" title="匯出備份">💾</button>
+    <button class="btn btn-outline btn-sm" onclick="document.getElementById('import-file').click()" title="匯入備份">📂</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+</header>
+
+<nav>
+  <button class="nav-btn active" onclick="showSection('dashboard')">總覽</button>
+  <button class="nav-btn" onclick="showSection('zone-a')">A區 核心持倉</button>
+  <button class="nav-btn" onclick="showSection('zone-b')">B區 波段</button>
+  <button class="nav-btn" onclick="showSection('zone-c')">C區 填息</button>
+  <button class="nav-btn" onclick="showSection('dividends')">股利紀錄</button>
+  <button class="nav-btn" onclick="showSection('debts')">負債管理</button>
+  <button class="nav-btn" onclick="showSection('living')">消費區</button>
+</nav>
+
+<main>
+
+<!-- ====== DASHBOARD ====== -->
+<div class="section active" id="section-dashboard">
+
+  <div class="card">
+    <div class="card-title"><span class="dot dot-green"></span>資產快照</div>
+    <div class="stat-grid">
+      <div class="stat">
+        <div class="stat-label">A區 核心持倉</div>
+        <div class="stat-value green num" id="dash-zone-a">$0</div>
+        <div class="stat-sub">目標: $1,450,000</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">B+C 波段資金</div>
+        <div class="stat-value blue num" id="dash-zone-bc">$0</div>
+        <div class="stat-sub">已動用借款</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">總負債</div>
+        <div class="stat-value yellow num" id="dash-total-debt">$0</div>
+        <div class="stat-sub">四項借款合計</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">月利息成本</div>
+        <div class="stat-value red num" id="dash-monthly-interest">$0</div>
+        <div class="stat-sub">所有借款</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">月股利收入</div>
+        <div class="stat-value green num" id="dash-monthly-div">$0</div>
+        <div class="stat-sub">近3個月平均</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">B+C 累積獲利</div>
+        <div class="stat-value blue num" id="dash-bc-profit">$0</div>
+        <div class="stat-sub">已實現</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot dot-green"></span>月股利 vs 利息成本</div>
+    <div class="chart-wrap">
+      <canvas id="chartDivInterest"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot dot-blue"></span>資金流向（近6個月）</div>
+    <div class="chart-wrap">
+      <canvas id="chartFlow"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot dot-yellow"></span>負債結構</div>
+    <div class="chart-wrap" style="height:160px">
+      <canvas id="chartDebt"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- ====== ZONE A ====== -->
+<div class="section" id="section-zone-a">
+
+  <div class="card">
+    <div class="card-title"><span class="dot dot-green"></span>A區 持倉設定</div>
+    <div class="stat-grid" style="margin-bottom:12px">
+      <div class="stat">
+        <div class="stat-label">高股息 (30%)</div>
+        <div class="stat-value green num" id="a-dividend-target">$435,000</div>
+        <div class="stat-sub">目標配置</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">高市值 (70%)</div>
+        <div class="stat-value blue num" id="a-market-target">$1,015,000</div>
+        <div class="stat-sub">目標配置</div>
+      </div>
+    </div>
+
+    <div class="flex-row" style="margin-bottom:12px">
+      <div class="card-title" style="margin:0">持倉列表</div>
+      <button class="btn btn-primary btn-sm ml-auto" onclick="openModal('modal-add-holding')">＋ 新增持倉</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>標的</th>
+            <th>類型</th>
+            <th>成本均價</th>
+            <th>持有股數</th>
+            <th>現價</th>
+            <th>損益</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="holdings-table">
+          <tr><td colspan="7" class="empty">尚無持倉資料</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot dot-green"></span>月股利追蹤（目標 $5,000/月）</div>
+    <div class="stat-grid" style="margin-bottom:12px">
+      <div class="stat">
+        <div class="stat-label">本月股利</div>
+        <div class="stat-value green num" id="a-this-month-div">$0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">年度累計</div>
+        <div class="stat-value num" id="a-ytd-div">$0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">目標達成率</div>
+        <div class="stat-value num" id="a-target-rate">0%</div>
+      </div>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="a-target-bar" style="width:0%;background:var(--accent)"></div>
+    </div>
+    <div style="font-size:11px;color:var(--text3);margin-top:6px">目標: $5,000/月 | 月月配高股息ETF</div>
+  </div>
+
+</div>
+
+<!-- ====== ZONE B ====== -->
+<div class="section" id="section-zone-b">
+
+  <div class="card">
+    <div class="card-title"><span class="dot dot-blue"></span>B區 波段交易</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:12px">大跌時用借款資金買入，漲後分批賣出。獲利 10% 繳利息 · 90% 投入高市值</div>
+
+    <div class="flex-row" style="margin-bottom:12px">
+      <div class="stat-grid" style="flex:1">
+        <div class="stat">
+          <div class="stat-label">B區已實現獲利</div>
+          <div class="stat-value blue num" id="b-realized">$0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">→ 利息準備金 (10%)</div>
+          <div class="stat-value yellow num" id="b-to-interest">$0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">→ 再投入市值 (90%)</div>
+          <div class="stat-value green num" id="b-to-reinvest">$0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex-row" style="margin-bottom:12px">
+      <div class="card-title" style="margin:0">交易紀錄</div>
+      <button class="btn btn-primary btn-sm ml-auto" onclick="openModal('modal-add-trade-b')">＋ 新增交易</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>日期</th>
+            <th>標的</th>
+            <th>買/賣</th>
+            <th>價格</th>
+            <th>股數</th>
+            <th>損益</th>
+            <th>備注</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="b-trades-table">
+          <tr><td colspan="8" class="empty">尚無交易紀錄</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ====== ZONE C ====== -->
+<div class="section" id="section-zone-c">
+
+  <div class="card">
+    <div class="card-title"><span class="dot dot-yellow"></span>C區 填息交易</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:12px">平穩時買入除息後ETF，等填息後賣出。獲利 10% 繳利息 · 90% 投入高市值</div>
+
+    <div class="flex-row" style="margin-bottom:12px">
+      <div class="stat-grid" style="flex:1">
+        <div class="stat">
+          <div class="stat-label">C區已實現獲利</div>
+          <div class="stat-value yellow num" id="c-realized">$0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">→ 利息準備金 (10%)</div>
+          <div class="stat-value yellow num" id="c-to-interest">$0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">→ 再投入市值 (90%)</div>
+          <div class="stat-value green num" id="c-to-reinvest">$0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex-row" style="margin-bottom:12px">
+      <div class="card-title" style="margin:0">填息標的追蹤</div>
+      <button class="btn btn-primary btn-sm ml-auto" onclick="openModal('modal-add-trade-c')">＋ 新增交易</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>買入日</th>
+            <th>標的</th>
+            <th>除息前股利</th>
+            <th>買入價</th>
+            <th>股數</th>
+            <th>目標填息價</th>
+            <th>現價</th>
+            <th>狀態</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="c-trades-table">
+          <tr><td colspan="9" class="empty">尚無填息追蹤</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ====== DIVIDENDS ====== -->
+<div class="section" id="section-dividends">
+
+  <div class="card">
+    <div class="card-title"><span class="dot dot-green"></span>股利自循環</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:12px">每月股利 → 扣除借款利息 → 餘額投入高市值ETF</div>
+    <div class="stat-grid" style="margin-bottom:12px">
+      <div class="stat">
+        <div class="stat-label">累計股利收入</div>
+        <div class="stat-value green num" id="div-total">$0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">累計繳息</div>
+        <div class="stat-value red num" id="div-paid-interest">$0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">累計再投入</div>
+        <div class="stat-value blue num" id="div-reinvested">$0</div>
+      </div>
+    </div>
+
+    <div class="flex-row" style="margin-bottom:12px">
+      <div class="card-title" style="margin:0">股利紀錄</div>
+      <button class="btn btn-primary btn-sm ml-auto" onclick="openModal('modal-add-dividend')">＋ 新增股利</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>發放月份</th>
+            <th>標的</th>
+            <th>每股股利</th>
+            <th>股數</th>
+            <th>總金額</th>
+            <th>扣息後</th>
+            <th>再投入</th>
+          </tr>
+        </thead>
+        <tbody id="dividends-table">
+          <tr><td colspan="7" class="empty">尚無股利紀錄</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ====== DEBTS ====== -->
+<div class="section" id="section-debts">
+
+  <div class="card">
+    <div class="card-title"><span class="dot dot-yellow"></span>負債管理</div>
+
+    <div id="debt-list"></div>
+
+    <div class="divider"></div>
+    <div class="flex-row">
+      <span style="font-size:12px;color:var(--text3)">活存放將來銀行</span>
+      <div style="flex:1;margin-left:12px">
+        <input type="number" id="savings-balance" placeholder="活存餘額" oninput="saveDebts()" style="width:140px">
+        <input type="number" id="savings-rate" placeholder="利率%" oninput="saveDebts()" style="width:100px;margin-left:8px">
+      </div>
+      <div class="num" style="color:var(--accent);font-size:13px" id="savings-interest-display">$0/月</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot dot-red"></span>月利息明細</div>
+    <div id="interest-breakdown"></div>
+    <div class="divider"></div>
+    <div class="flex-row">
+      <span style="font-weight:500">總月利息</span>
+      <span class="num red ml-auto" id="total-monthly-interest" style="color:var(--danger);font-size:16px">$0</span>
+    </div>
+    <div class="flex-row" style="margin-top:6px">
+      <span style="font-size:12px;color:var(--text3)">年總利息</span>
+      <span class="num ml-auto" style="color:var(--warn);font-size:13px" id="total-annual-interest">$0</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ====== LIVING ====== -->
+<div class="section" id="section-living">
+
+  <div class="card">
+    <div class="card-title"><span class="dot dot-blue"></span>消費區邏輯</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:12px">
+      B+C獲利(90%) + 工作收入 → 投入股市 → 質押 X% 出來生活 → 質押利息額外繳納
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label>工作月收入（元）</label>
+        <input type="number" id="work-income" placeholder="0" oninput="calcLiving()">
+      </div>
+      <div>
+        <label>投入股市後質押比例 (%)</label>
+        <input type="number" id="pledge-ratio" placeholder="50" oninput="calcLiving()">
+      </div>
+      <div>
+        <label>消費用途質押利率 (%)</label>
+        <input type="number" id="living-pledge-rate" placeholder="3.45" oninput="calcLiving()">
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat">
+        <div class="stat-label">本月可用來源</div>
+        <div class="stat-value num" id="living-total-source">$0</div>
+        <div class="stat-sub">工作收入 + BC獲利90%</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">質押出來生活費</div>
+        <div class="stat-value blue num" id="living-pledged">$0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">質押月利息</div>
+        <div class="stat-value red num" id="living-pledge-interest">$0</div>
+        <div class="stat-sub">額外負擔</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">淨生活費</div>
+        <div class="stat-value green num" id="living-net">$0</div>
+        <div class="stat-sub">質押額 - 質押利息</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot dot-blue"></span>消費紀錄</div>
+    <div class="flex-row" style="margin-bottom:12px">
+      <button class="btn btn-primary btn-sm ml-auto" onclick="openModal('modal-add-expense')">＋ 新增消費</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>日期</th>
+            <th>類別</th>
+            <th>金額</th>
+            <th>備注</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="expense-table">
+          <tr><td colspan="5" class="empty">尚無消費紀錄</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+</main>
+</div>
+
+<!-- ===== MODALS ===== -->
+
+<!-- Add Holding -->
+<div class="modal-overlay" id="modal-add-holding">
+<div class="modal">
+  <div class="modal-title">新增 A區 持倉</div>
+  <div class="form-row">
+    <div>
+      <label>標的代號</label>
+      <input type="text" id="h-ticker" placeholder="00878">
+    </div>
+    <div>
+      <label>類型</label>
+      <select id="h-type">
+        <option value="dividend">高股息ETF</option>
+        <option value="market">高市值ETF</option>
+        <option value="stock">個股</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-row">
+    <div>
+      <label>成本均價（元）</label>
+      <input type="number" id="h-cost" placeholder="20.5">
+    </div>
+    <div>
+      <label>持有股數</label>
+      <input type="number" id="h-shares" placeholder="10000">
+    </div>
+    <div>
+      <label>現價（元）</label>
+      <input type="number" id="h-price" placeholder="21.0">
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-outline" onclick="closeModal('modal-add-holding')">取消</button>
+    <button class="btn btn-primary" onclick="addHolding()">確認新增</button>
+  </div>
+</div>
+</div>
+
+<!-- Add Trade B -->
+<div class="modal-overlay" id="modal-add-trade-b">
+<div class="modal">
+  <div class="modal-title">B區 波段交易紀錄</div>
+  <div class="form-row">
+    <div>
+      <label>日期</label>
+      <input type="date" id="tb-date">
+    </div>
+    <div>
+      <label>標的</label>
+      <input type="text" id="tb-ticker" placeholder="00757">
+    </div>
+    <div>
+      <label>買/賣</label>
+      <select id="tb-action">
+        <option value="buy">買入</option>
+        <option value="sell">賣出</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-row">
+    <div>
+      <label>價格（元）</label>
+      <input type="number" id="tb-price" placeholder="100">
+    </div>
+    <div>
+      <label>股數</label>
+      <input type="number" id="tb-shares" placeholder="1000">
+    </div>
+    <div>
+      <label>損益（賣出填入）</label>
+      <input type="number" id="tb-pnl" placeholder="0">
+    </div>
+  </div>
+  <div>
+    <label>備注</label>
+    <input type="text" id="tb-note" placeholder="大跌進場 / 第幾批...">
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-outline" onclick="closeModal('modal-add-trade-b')">取消</button>
+    <button class="btn btn-primary" onclick="addTradeB()">確認新增</button>
+  </div>
+</div>
+</div>
+
+<!-- Add Trade C -->
+<div class="modal-overlay" id="modal-add-trade-c">
+<div class="modal">
+  <div class="modal-title">C區 填息交易</div>
+  <div class="form-row">
+    <div>
+      <label>買入日期</label>
+      <input type="date" id="tc-date">
+    </div>
+    <div>
+      <label>標的</label>
+      <input type="text" id="tc-ticker" placeholder="0056">
+    </div>
+  </div>
+  <div class="form-row">
+    <div>
+      <label>每股除息金額（元）</label>
+      <input type="number" id="tc-div" placeholder="0.85">
+    </div>
+    <div>
+      <label>買入價（元）</label>
+      <input type="number" id="tc-buy" placeholder="38.5">
+    </div>
+    <div>
+      <label>股數</label>
+      <input type="number" id="tc-shares" placeholder="5000">
+    </div>
+  </div>
+  <div class="form-row">
+    <div>
+      <label>目標填息價（元）</label>
+      <input type="number" id="tc-target" placeholder="39.35">
+    </div>
+    <div>
+      <label>現價（元）</label>
+      <input type="number" id="tc-current" placeholder="38.8">
+    </div>
+    <div>
+      <label>狀態</label>
+      <select id="tc-status">
+        <option value="holding">持有中</option>
+        <option value="filled">已填息賣出</option>
+      </select>
+    </div>
+  </div>
+  <div>
+    <label>已實現損益（賣出後填）</label>
+    <input type="number" id="tc-pnl" placeholder="0">
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-outline" onclick="closeModal('modal-add-trade-c')">取消</button>
+    <button class="btn btn-primary" onclick="addTradeC()">確認新增</button>
+  </div>
+</div>
+</div>
+
+<!-- Add Dividend -->
+<div class="modal-overlay" id="modal-add-dividend">
+<div class="modal">
+  <div class="modal-title">新增股利紀錄</div>
+  <div class="form-row">
+    <div>
+      <label>發放月份</label>
+      <input type="month" id="div-month">
+    </div>
+    <div>
+      <label>標的</label>
+      <input type="text" id="div-ticker" placeholder="00878">
+    </div>
+  </div>
+  <div class="form-row">
+    <div>
+      <label>每股股利（元）</label>
+      <input type="number" id="div-per-share" placeholder="0.35">
+    </div>
+    <div>
+      <label>持有股數</label>
+      <input type="number" id="div-shares" placeholder="10000">
+    </div>
+  </div>
+  <div class="form-row">
+    <div>
+      <label>扣除利息（元）</label>
+      <input type="number" id="div-interest-paid" placeholder="1000">
+    </div>
+  </div>
+  <div style="font-size:11px;color:var(--text3);margin-top:4px">餘額自動計算為再投入高市值金額</div>
+  <div class="modal-footer">
+    <button class="btn btn-outline" onclick="closeModal('modal-add-dividend')">取消</button>
+    <button class="btn btn-primary" onclick="addDividend()">確認新增</button>
+  </div>
+</div>
+</div>
+
+<!-- Add Expense -->
+<div class="modal-overlay" id="modal-add-expense">
+<div class="modal">
+  <div class="modal-title">新增消費紀錄</div>
+  <div class="form-row">
+    <div>
+      <label>日期</label>
+      <input type="date" id="exp-date">
+    </div>
+    <div>
+      <label>類別</label>
+      <select id="exp-cat">
+        <option>餐飲</option>
+        <option>交通</option>
+        <option>娛樂</option>
+        <option>醫療</option>
+        <option>生活必需</option>
+        <option>其他</option>
+      </select>
+    </div>
+    <div>
+      <label>金額（元）</label>
+      <input type="number" id="exp-amount" placeholder="500">
+    </div>
+  </div>
+  <div>
+    <label>備注</label>
+    <input type="text" id="exp-note" placeholder="">
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-outline" onclick="closeModal('modal-add-expense')">取消</button>
+    <button class="btn btn-primary" onclick="addExpense()">確認新增</button>
+  </div>
+</div>
+</div>
+
+<script>
+// ===== STATE =====
+const DEFAULT_DEBTS = [
+  { id: 'mortgage', name: '理財型房貸', amount: 700000, rate: 3.13, type: 'B' },
+  { id: 'pledge', name: '股票質押', amount: 500000, rate: 3.45, type: 'B' },
+  { id: 'ins1', name: '三商保單借款', amount: 80000, rate: 4.0, type: 'A' },
+  { id: 'ins2', name: '宏泰保單借款', amount: 37000, rate: 3.75, type: 'A' },
+];
+
+function load(key, def) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch { return def; }
+}
+function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+let state = {
+  holdings: load('holdings', []),
+  bTrades: load('bTrades', []),
+  cTrades: load('cTrades', []),
+  dividends: load('dividends', []),
+  expenses: load('expenses', []),
+  debts: load('debts', DEFAULT_DEBTS),
+  savingsBalance: load('savingsBalance', 0),
+  savingsRate: load('savingsRate', 0),
+  workIncome: load('workIncome', 0),
+  pledgeRatio: load('pledgeRatio', 50),
+  livingPledgeRate: load('livingPledgeRate', 3.45),
+};
+
+// ===== HELPERS =====
+const fmt = (n) => '$ ' + Math.round(n).toLocaleString('zh-TW');
+const fmtSmall = (n) => (n >= 0 ? '+' : '') + Math.round(n).toLocaleString('zh-TW');
+
+function monthlyInterest(amount, rate) { return amount * (rate / 100) / 12; }
+
+function totalMonthlyInterest() {
+  return state.debts.reduce((s, d) => s + monthlyInterest(d.amount, d.rate), 0);
+}
+
+function totalDebt() { return state.debts.reduce((s, d) => s + d.amount, 0); }
+
+function bcRealizedProfit() {
+  const b = state.bTrades.filter(t => t.action === 'sell' && t.pnl > 0).reduce((s, t) => s + t.pnl, 0);
+  const c = state.cTrades.filter(t => t.status === 'filled' && t.pnl > 0).reduce((s, t) => s + t.pnl, 0);
+  return { b, c, total: b + c };
+}
+
+function recentMonthlyDiv() {
+  const now = new Date();
+  const recent = state.dividends.filter(d => {
+    const m = new Date(d.month + '-01');
+    return (now - m) / (1000 * 60 * 60 * 24 * 30) <= 3;
+  });
+  if (!recent.length) return 0;
+  return recent.reduce((s, d) => s + d.total, 0) / Math.max(1, [...new Set(recent.map(d => d.month))].length);
+}
+
+// ===== NAV =====
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (id === 'dashboard') renderCharts();
+}
+
+// ===== MODALS =====
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ===== HOLDINGS =====
+function addHolding() {
+  const ticker = document.getElementById('h-ticker').value.trim();
+  const type = document.getElementById('h-type').value;
+  const cost = parseFloat(document.getElementById('h-cost').value);
+  const shares = parseFloat(document.getElementById('h-shares').value);
+  const price = parseFloat(document.getElementById('h-price').value);
+  if (!ticker || !cost || !shares) return;
+  state.holdings.push({ id: Date.now(), ticker, type, cost, shares, price: price || cost });
+  save('holdings', state.holdings);
+  closeModal('modal-add-holding');
+  renderHoldings(); renderDashboard();
+  ['h-ticker','h-cost','h-shares','h-price'].forEach(id => document.getElementById(id).value = '');
+}
+
+function deleteHolding(id) {
+  state.holdings = state.holdings.filter(h => h.id !== id);
+  save('holdings', state.holdings);
+  renderHoldings(); renderDashboard();
+}
+
+function renderHoldings() {
+  const tbody = document.getElementById('holdings-table');
+  if (!state.holdings.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty">尚無持倉資料</td></tr>'; return; }
+  tbody.innerHTML = state.holdings.map(h => {
+    const pnl = (h.price - h.cost) * h.shares;
+    const pnlPct = ((h.price - h.cost) / h.cost * 100).toFixed(2);
+    const typeTag = h.type === 'dividend' ? '<span class="tag tag-div">股息</span>' : h.type === 'market' ? '<span class="tag tag-a">市值</span>' : '<span class="tag tag-b">個股</span>';
+    return `<tr>
+      <td><span class="ticker">${h.ticker}</span></td>
+      <td>${typeTag}</td>
+      <td class="num">$${h.cost.toFixed(2)}</td>
+      <td class="num">${h.shares.toLocaleString()}</td>
+      <td class="num">$${h.price.toFixed(2)}</td>
+      <td class="num ${pnl >= 0 ? 'positive' : 'negative'}">${fmtSmall(pnl)}<br><span style="font-size:10px">${pnl >= 0 ? '+' : ''}${pnlPct}%</span></td>
+      <td><button class="btn btn-danger" onclick="deleteHolding(${h.id})">刪</button></td>
+    </tr>`;
+  }).join('');
+
+  // A zone stats
+  const divHoldings = state.holdings.filter(h => h.type === 'dividend');
+  const mktHoldings = state.holdings.filter(h => h.type !== 'dividend');
+  const divVal = divHoldings.reduce((s, h) => s + h.price * h.shares, 0);
+  const mktVal = mktHoldings.reduce((s, h) => s + h.price * h.shares, 0);
+  document.getElementById('a-dividend-target').textContent = fmt(divVal);
+  document.getElementById('a-market-target').textContent = fmt(mktVal);
+}
+
+// ===== TRADES B =====
+function addTradeB() {
+  const date = document.getElementById('tb-date').value;
+  const ticker = document.getElementById('tb-ticker').value.trim();
+  const action = document.getElementById('tb-action').value;
+  const price = parseFloat(document.getElementById('tb-price').value);
+  const shares = parseFloat(document.getElementById('tb-shares').value);
+  const pnl = parseFloat(document.getElementById('tb-pnl').value) || 0;
+  const note = document.getElementById('tb-note').value;
+  if (!ticker || !price || !shares) return;
+  state.bTrades.push({ id: Date.now(), date, ticker, action, price, shares, pnl, note });
+  save('bTrades', state.bTrades);
+  closeModal('modal-add-trade-b');
+  renderBTrades(); renderDashboard();
+}
+
+function deleteBTrade(id) {
+  state.bTrades = state.bTrades.filter(t => t.id !== id);
+  save('bTrades', state.bTrades);
+  renderBTrades(); renderDashboard();
+}
+
+function renderBTrades() {
+  const tbody = document.getElementById('b-trades-table');
+  if (!state.bTrades.length) { tbody.innerHTML = '<tr><td colspan="8" class="empty">尚無交易紀錄</td></tr>'; return; }
+  tbody.innerHTML = [...state.bTrades].reverse().map(t => {
+    const pnlClass = t.pnl > 0 ? 'positive' : t.pnl < 0 ? 'negative' : 'neutral';
+    return `<tr>
+      <td class="num">${t.date || '-'}</td>
+      <td><span class="ticker">${t.ticker}</span></td>
+      <td><span class="tag ${t.action==='buy'?'tag-b':'tag-c'}">${t.action==='buy'?'買入':'賣出'}</span></td>
+      <td class="num">$${t.price}</td>
+      <td class="num">${t.shares.toLocaleString()}</td>
+      <td class="num ${pnlClass}">${t.pnl ? fmtSmall(t.pnl) : '-'}</td>
+      <td style="color:var(--text3);font-size:12px">${t.note || ''}</td>
+      <td><button class="btn btn-danger" onclick="deleteBTrade(${t.id})">刪</button></td>
+    </tr>`;
+  }).join('');
+
+  const { b } = bcRealizedProfit();
+  document.getElementById('b-realized').textContent = fmt(b);
+  document.getElementById('b-to-interest').textContent = fmt(b * 0.1);
+  document.getElementById('b-to-reinvest').textContent = fmt(b * 0.9);
+}
+
+// ===== TRADES C =====
+function addTradeC() {
+  const date = document.getElementById('tc-date').value;
+  const ticker = document.getElementById('tc-ticker').value.trim();
+  const div = parseFloat(document.getElementById('tc-div').value);
+  const buy = parseFloat(document.getElementById('tc-buy').value);
+  const shares = parseFloat(document.getElementById('tc-shares').value);
+  const target = parseFloat(document.getElementById('tc-target').value) || (buy + div);
+  const current = parseFloat(document.getElementById('tc-current').value) || buy;
+  const status = document.getElementById('tc-status').value;
+  const pnl = parseFloat(document.getElementById('tc-pnl').value) || 0;
+  if (!ticker || !buy || !shares) return;
+  state.cTrades.push({ id: Date.now(), date, ticker, div, buy, shares, target, current, status, pnl });
+  save('cTrades', state.cTrades);
+  closeModal('modal-add-trade-c');
+  renderCTrades(); renderDashboard();
+}
+
+function deleteCTrade(id) {
+  state.cTrades = state.cTrades.filter(t => t.id !== id);
+  save('cTrades', state.cTrades);
+  renderCTrades(); renderDashboard();
+}
+
+function renderCTrades() {
+  const tbody = document.getElementById('c-trades-table');
+  if (!state.cTrades.length) { tbody.innerHTML = '<tr><td colspan="9" class="empty">尚無填息追蹤</td></tr>'; return; }
+  tbody.innerHTML = [...state.cTrades].reverse().map(t => {
+    const progress = Math.min(100, ((t.current - t.buy) / (t.target - t.buy) * 100)).toFixed(0);
+    const statusTag = t.status === 'filled'
+      ? '<span class="tag tag-a">已填息</span>'
+      : `<span class="tag tag-c">持有 ${progress}%</span>`;
+    return `<tr>
+      <td class="num">${t.date || '-'}</td>
+      <td><span class="ticker">${t.ticker}</span></td>
+      <td class="num">$${t.div || '-'}</td>
+      <td class="num">$${t.buy}</td>
+      <td class="num">${t.shares.toLocaleString()}</td>
+      <td class="num">$${t.target.toFixed(2)}</td>
+      <td class="num">$${t.current}</td>
+      <td>${statusTag}</td>
+      <td><button class="btn btn-danger" onclick="deleteCTrade(${t.id})">刪</button></td>
+    </tr>`;
+  }).join('');
+
+  const { c } = bcRealizedProfit();
+  document.getElementById('c-realized').textContent = fmt(c);
+  document.getElementById('c-to-interest').textContent = fmt(c * 0.1);
+  document.getElementById('c-to-reinvest').textContent = fmt(c * 0.9);
+}
+
+// ===== DIVIDENDS =====
+function addDividend() {
+  const month = document.getElementById('div-month').value;
+  const ticker = document.getElementById('div-ticker').value.trim();
+  const perShare = parseFloat(document.getElementById('div-per-share').value);
+  const shares = parseFloat(document.getElementById('div-shares').value);
+  const interestPaid = parseFloat(document.getElementById('div-interest-paid').value) || 0;
+  if (!month || !ticker || !perShare || !shares) return;
+  const total = perShare * shares;
+  const afterInterest = total - interestPaid;
+  const reinvested = Math.max(0, afterInterest);
+  state.dividends.push({ id: Date.now(), month, ticker, perShare, shares, total, interestPaid, afterInterest, reinvested });
+  save('dividends', state.dividends);
+  closeModal('modal-add-dividend');
+  renderDividends(); renderDashboard();
+}
+
+function renderDividends() {
+  const tbody = document.getElementById('dividends-table');
+  const sorted = [...state.dividends].sort((a, b) => b.month.localeCompare(a.month));
+  if (!sorted.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty">尚無股利紀錄</td></tr>'; return; }
+  tbody.innerHTML = sorted.map(d => `<tr>
+    <td class="num">${d.month}</td>
+    <td><span class="ticker">${d.ticker}</span></td>
+    <td class="num">$${d.perShare}</td>
+    <td class="num">${d.shares.toLocaleString()}</td>
+    <td class="num positive">${fmt(d.total)}</td>
+    <td class="num ${d.afterInterest >= 0 ? '' : 'negative'}">${fmt(d.afterInterest)}</td>
+    <td class="num blue">${fmt(d.reinvested)}</td>
+  </tr>`).join('');
+
+  const totalDiv = state.dividends.reduce((s, d) => s + d.total, 0);
+  const totalPaid = state.dividends.reduce((s, d) => s + d.interestPaid, 0);
+  const totalReinvested = state.dividends.reduce((s, d) => s + d.reinvested, 0);
+  document.getElementById('div-total').textContent = fmt(totalDiv);
+  document.getElementById('div-paid-interest').textContent = fmt(totalPaid);
+  document.getElementById('div-reinvested').textContent = fmt(totalReinvested);
+
+  // A zone monthly div
+  const thisMonth = new Date().toISOString().slice(0, 7);
+  const thisMonthDivs = state.dividends.filter(d => d.month === thisMonth);
+  const thisMonthTotal = thisMonthDivs.reduce((s, d) => s + d.total, 0);
+  document.getElementById('a-this-month-div').textContent = fmt(thisMonthTotal);
+
+  const ytdDivs = state.dividends.filter(d => d.month.startsWith(new Date().getFullYear()));
+  const ytdTotal = ytdDivs.reduce((s, d) => s + d.total, 0);
+  document.getElementById('a-ytd-div').textContent = fmt(ytdTotal);
+  const rate = Math.min(100, (thisMonthTotal / 5000 * 100)).toFixed(0);
+  document.getElementById('a-target-rate').textContent = rate + '%';
+  document.getElementById('a-target-bar').style.width = rate + '%';
+}
+
+// ===== DEBTS =====
+function saveDebts() {
+  state.savingsBalance = parseFloat(document.getElementById('savings-balance').value) || 0;
+  state.savingsRate = parseFloat(document.getElementById('savings-rate').value) || 0;
+  save('savingsBalance', state.savingsBalance);
+  save('savingsRate', state.savingsRate);
+  renderDebts();
+}
+
+function renderDebts() {
+  const list = document.getElementById('debt-list');
+  list.innerHTML = state.debts.map(d => {
+    const monthly = monthlyInterest(d.amount, d.rate);
+    const annual = monthly * 12;
+    const maxDebt = 700000;
+    const pct = Math.min(100, d.amount / maxDebt * 100).toFixed(0);
+    return `<div class="debt-row">
+      <div>
+        <div class="debt-name">${d.name}</div>
+        <div class="debt-meta">$ ${d.amount.toLocaleString()} · ${d.rate}% p.a. · <span class="tag ${d.type==='A'?'tag-a':'tag-b'}">${d.type}區資金</span></div>
+        <div class="progress-bar" style="width:200px;margin-top:6px">
+          <div class="progress-fill" style="width:${pct}%;background:var(--warn)"></div>
+        </div>
+      </div>
+      <div class="debt-right">
+        <div class="debt-interest">$${Math.round(monthly).toLocaleString()}/月</div>
+        <div class="debt-annual">年 $${Math.round(annual).toLocaleString()}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const breakdown = document.getElementById('interest-breakdown');
+  const total = totalMonthlyInterest();
+  breakdown.innerHTML = state.debts.map(d => {
+    const monthly = monthlyInterest(d.amount, d.rate);
+    const pct = (monthly / total * 100).toFixed(0);
+    return `<div class="flex-row" style="margin-bottom:8px">
+      <span style="font-size:12px;color:var(--text2)">${d.name}</span>
+      <div class="progress-bar" style="flex:1;margin:0 10px">
+        <div class="progress-fill" style="width:${pct}%;background:var(--danger)"></div>
+      </div>
+      <span class="num" style="font-size:12px;color:var(--warn)">$${Math.round(monthly).toLocaleString()}</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('total-monthly-interest').textContent = fmt(total);
+  document.getElementById('total-annual-interest').textContent = fmt(total * 12);
+
+  const savingsInt = monthlyInterest(state.savingsBalance, state.savingsRate);
+  document.getElementById('savings-interest-display').textContent = '利息: $' + Math.round(savingsInt).toLocaleString() + '/月';
+
+  // Restore savings fields
+  if (state.savingsBalance) document.getElementById('savings-balance').value = state.savingsBalance;
+  if (state.savingsRate) document.getElementById('savings-rate').value = state.savingsRate;
+
+  renderDashboard();
+}
+
+// ===== LIVING =====
+function calcLiving() {
+  state.workIncome = parseFloat(document.getElementById('work-income').value) || 0;
+  state.pledgeRatio = parseFloat(document.getElementById('pledge-ratio').value) || 50;
+  state.livingPledgeRate = parseFloat(document.getElementById('living-pledge-rate').value) || 3.45;
+  save('workIncome', state.workIncome);
+  save('pledgeRatio', state.pledgeRatio);
+  save('livingPledgeRate', state.livingPledgeRate);
+
+  const { total } = bcRealizedProfit();
+  const bcNet = total * 0.9;
+  const totalSource = state.workIncome + bcNet;
+  const pledged = totalSource * (state.pledgeRatio / 100);
+  const pledgeInterest = monthlyInterest(pledged, state.livingPledgeRate);
+  const net = pledged - pledgeInterest;
+
+  document.getElementById('living-total-source').textContent = fmt(totalSource);
+  document.getElementById('living-pledged').textContent = fmt(pledged);
+  document.getElementById('living-pledge-interest').textContent = fmt(pledgeInterest);
+  document.getElementById('living-net').textContent = fmt(net);
+}
+
+function addExpense() {
+  const date = document.getElementById('exp-date').value;
+  const cat = document.getElementById('exp-cat').value;
+  const amount = parseFloat(document.getElementById('exp-amount').value);
+  const note = document.getElementById('exp-note').value;
+  if (!amount) return;
+  state.expenses.push({ id: Date.now(), date, cat, amount, note });
+  save('expenses', state.expenses);
+  closeModal('modal-add-expense');
+  renderExpenses();
+}
+
+function deleteExpense(id) {
+  state.expenses = state.expenses.filter(e => e.id !== id);
+  save('expenses', state.expenses);
+  renderExpenses();
+}
+
+function renderExpenses() {
+  const tbody = document.getElementById('expense-table');
+  const sorted = [...state.expenses].sort((a, b) => b.date.localeCompare(a.date));
+  if (!sorted.length) { tbody.innerHTML = '<tr><td colspan="5" class="empty">尚無消費紀錄</td></tr>'; return; }
+  tbody.innerHTML = sorted.map(e => `<tr>
+    <td class="num">${e.date || '-'}</td>
+    <td><span class="tag tag-b">${e.cat}</span></td>
+    <td class="num negative">-${fmt(e.amount)}</td>
+    <td style="font-size:12px;color:var(--text3)">${e.note || ''}</td>
+    <td><button class="btn btn-danger" onclick="deleteExpense(${e.id})">刪</button></td>
+  </tr>`).join('');
+}
+
+// ===== DASHBOARD =====
+function renderDashboard() {
+  const zoneAVal = state.holdings.reduce((s, h) => s + h.price * h.shares, 0);
+  const { total: bcProfit } = bcRealizedProfit();
+  const debt = totalDebt();
+  const monthlyInt = totalMonthlyInterest();
+  const monthlyDiv = recentMonthlyDiv();
+  const bcDeployed = state.bTrades.filter(t => t.action === 'buy').reduce((s, t) => s + t.price * t.shares, 0);
+
+  document.getElementById('dash-zone-a').textContent = fmt(zoneAVal) || '$0';
+  document.getElementById('dash-zone-bc').textContent = fmt(bcDeployed);
+  document.getElementById('dash-total-debt').textContent = fmt(debt);
+  document.getElementById('dash-monthly-interest').textContent = fmt(monthlyInt);
+  document.getElementById('dash-monthly-div').textContent = fmt(monthlyDiv);
+  document.getElementById('dash-bc-profit').textContent = fmt(bcProfit);
+}
+
+// ===== CHARTS =====
+let charts = {};
+function renderCharts() {
+  // Div vs Interest (last 6 months)
+  const months = [];
+  const now = new Date();
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push(d.toISOString().slice(0, 7));
+  }
+  const monthlyDivData = months.map(m => {
+    const divs = state.dividends.filter(d => d.month === m);
+    return divs.reduce((s, d) => s + d.total, 0);
+  });
+  const monthlyIntData = months.map(() => totalMonthlyInterest());
+  const labels = months.map(m => m.slice(5) + '月');
+
+  if (charts.divInterest) charts.divInterest.destroy();
+  charts.divInterest = new Chart(document.getElementById('chartDivInterest'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: '股利收入', data: monthlyDivData, backgroundColor: 'rgba(61,214,140,0.7)', borderRadius: 4 },
+        { label: '利息成本', data: monthlyIntData, backgroundColor: 'rgba(224,82,82,0.6)', borderRadius: 4 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#8899aa', font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: '#4a5568' }, grid: { color: '#1e2530' } },
+        y: { ticks: { color: '#4a5568', callback: v => '$' + v.toLocaleString() }, grid: { color: '#1e2530' } }
+      }
+    }
+  });
+
+  // Flow chart
+  const flowData = months.map(m => {
+    const div = state.dividends.filter(d => d.month === m).reduce((s, d) => s + d.reinvested, 0);
+    const bc = state.bTrades.filter(t => t.action==='sell' && t.date && t.date.slice(0,7)===m).reduce((s, t) => s + t.pnl * 0.9, 0);
+    return div + bc;
+  });
+
+  if (charts.flow) charts.flow.destroy();
+  charts.flow = new Chart(document.getElementById('chartFlow'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{ label: '再投入金額', data: flowData, borderColor: '#2ab8f5', backgroundColor: 'rgba(43,184,245,0.08)', fill: true, tension: 0.4, pointBackgroundColor: '#2ab8f5', pointRadius: 4 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#8899aa', font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: '#4a5568' }, grid: { color: '#1e2530' } },
+        y: { ticks: { color: '#4a5568', callback: v => '$' + v.toLocaleString() }, grid: { color: '#1e2530' } }
+      }
+    }
+  });
+
+  // Debt donut
+  if (charts.debt) charts.debt.destroy();
+  charts.debt = new Chart(document.getElementById('chartDebt'), {
+    type: 'doughnut',
+    data: {
+      labels: state.debts.map(d => d.name),
+      datasets: [{ data: state.debts.map(d => d.amount), backgroundColor: ['rgba(245,166,35,0.8)','rgba(43,184,245,0.8)','rgba(61,214,140,0.8)','rgba(224,82,82,0.8)'], borderWidth: 0 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '65%',
+      plugins: { legend: { position: 'right', labels: { color: '#8899aa', font: { size: 11 }, boxWidth: 12 } } }
+    }
+  });
+}
+
+// ===== INIT =====
+function init() {
+  // Date header
+  document.getElementById('headerDate').textContent = new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' });
+
+  // Set today's date in date inputs
+  const today = new Date().toISOString().slice(0, 10);
+  ['tb-date', 'tc-date', 'exp-date'].forEach(id => { document.getElementById(id).value = today; });
+  document.getElementById('div-month').value = today.slice(0, 7);
+
+  // Restore living inputs
+  if (state.workIncome) document.getElementById('work-income').value = state.workIncome;
+  if (state.pledgeRatio) document.getElementById('pledge-ratio').value = state.pledgeRatio;
+  if (state.livingPledgeRate) document.getElementById('living-pledge-rate').value = state.livingPledgeRate;
+
+  renderHoldings();
+  renderBTrades();
+  renderCTrades();
+  renderDividends();
+  renderDebts();
+  renderExpenses();
+  calcLiving();
+  renderDashboard();
+  renderCharts();
+}
+
+init();
+
+// ===== EXPORT / IMPORT =====
+function exportData() {
+  const data = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    holdings: state.holdings,
+    bTrades: state.bTrades,
+    cTrades: state.cTrades,
+    dividends: state.dividends,
+    expenses: state.expenses,
+    debts: state.debts,
+    savingsBalance: state.savingsBalance,
+    savingsRate: state.savingsRate,
+    workIncome: state.workIncome,
+    pledgeRatio: state.pledgeRatio,
+    livingPledgeRate: state.livingPledgeRate,
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const date = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `資金控制台_備份_${date}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.version) throw new Error('格式錯誤');
+      if (!confirm(`確定要匯入備份？（${data.exportedAt?.slice(0,10) || '未知日期'}）\n⚠️ 現有資料將被覆蓋`)) return;
+      state.holdings = data.holdings || [];
+      state.bTrades = data.bTrades || [];
+      state.cTrades = data.cTrades || [];
+      state.dividends = data.dividends || [];
+      state.expenses = data.expenses || [];
+      state.debts = data.debts || DEFAULT_DEBTS;
+      state.savingsBalance = data.savingsBalance || 0;
+      state.savingsRate = data.savingsRate || 0;
+      state.workIncome = data.workIncome || 0;
+      state.pledgeRatio = data.pledgeRatio || 50;
+      state.livingPledgeRate = data.livingPledgeRate || 3.45;
+      ['holdings','bTrades','cTrades','dividends','expenses','debts',
+       'savingsBalance','savingsRate','workIncome','pledgeRatio','livingPledgeRate']
+        .forEach(k => save(k, state[k]));
+      init();
+      alert('✅ 匯入成功！');
+    } catch(err) {
+      alert('❌ 匯入失敗：' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ===== PWA SERVICE WORKER =====
+if ('serviceWorker' in navigator) {
+  const swCode = `
+const CACHE = 'finance-v1';
+const ASSETS = [location.href];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+});
+self.addEventListener('fetch', e => {
+  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+});
+  `.trim();
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(() => {});
+}
+</script>
+</body>
+</html>
